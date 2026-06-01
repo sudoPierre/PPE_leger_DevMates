@@ -1,5 +1,7 @@
 # Client Web — React
 
+> Ce dépot est un extrait de la codebase original qui contient tout le code du projet. Vous pouvez accèder à l'entierté du projet ici [PPE_DevMates](https://github.com/sudoPierre/PPE_DevMates)
+
 Application web monopage (SPA) consommant l'API REST DevMates.
 
 ## Stack technique
