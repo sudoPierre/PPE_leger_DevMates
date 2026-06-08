@@ -1,100 +1,67 @@
-# Client Web — React
+# DevMates
 
-> Ce dépot est un extrait de la codebase original qui contient tout le code du projet. Vous pouvez accèder à l'entierté du projet ici [PPE_DevMates](https://github.com/sudoPierre/PPE_DevMates)
+Plateforme de mise en relation entre développeurs, basée sur la compatibilité de compétences.
 
-Application web monopage (SPA) consommant l'API REST DevMates.
+## Fonctionnalités
+
+- Inscription / connexion sécurisée
+- Profils développeurs (bio, compétences, rôle)
+- Algorithme de matching basé sur les compétences communes
+- Messagerie entre utilisateurs
+- Pages statiques (FAQ, mentions légales)
+- Panel administrateur
 
 ## Stack technique
 
-| Outil | Version | Rôle |
-|---|---|---|
-| React | 18.3 | Bibliothèque UI |
-| React Router | 6.x | Routage côté client |
-| Axios | 1.6 | Requêtes HTTP vers l'API |
-| Vite | 5.x | Bundler et serveur de développement |
-| Nginx | 1.25 | Serveur de fichiers statiques (production) |
+- **Backend :** PHP (PDO, architecture MVC)
+- **Base de données :** MySQL
+- **Frontend :** HTML, CSS, Bootstrap
+- **Serveur local :** XAMPP
 
-## Structure des fichiers
+## Installation
+
+### Prérequis
+
+- XAMPP (Apache + MySQL)
+- PHP 7.4+
+
+### Étapes
+
+1. Cloner le dépôt dans `xampp/htdocs/` :
+   ```bash
+   git clone <url-du-repo> devmates
+   ```
+2. Démarrer Apache et MySQL depuis le panneau XAMPP.
+3. Créer la base de données en important `database.sql` via phpMyAdmin ou en exécutant :
+   ```
+   http://localhost/devmates/setup.php
+   ```
+4. Accéder à l'application :
+   ```
+   http://localhost/devmates
+   ```
+
+## Comptes de test
+
+- **alice@devmates.com** — mot de passe : `devmates123` (utilisateur)
+- **bob@devmates.com** — mot de passe : `devmates123` (utilisateur)
+- **clara@devmates.com** — mot de passe : `devmates123` (utilisateur)
+- **admin@devmates.com** — mot de passe : `devmates123` (administrateur)
+
+## Structure du projet
 
 ```
-frontend/
-├── Dockerfile          ← Build multi-stage Node → Nginx
-├── nginx.conf          ← Config Nginx : SPA + proxy /api/ → backend
-├── index.html          ← Point d'entrée HTML (racine Vite)
-├── package.json
-├── vite.config.js
-└── src/
-    ├── main.jsx            ← Montage React dans #root
-    ├── App.jsx             ← Routeur et garde d'accès (RoutePrivee)
-    ├── index.css           ← Styles globaux + variables CSS
-    ├── api/
-    │   └── api.js          ← Instance Axios partagée + intercepteurs JWT
-    ├── context/
-    │   └── AuthContext.jsx ← Contexte global d'authentification
-    └── pages/
-        ├── Login.jsx       ← Formulaire de connexion
-        ├── Register.jsx    ← Formulaire d'inscription
-        ├── Profile.jsx     ← Édition du profil utilisateur
-        ├── Matching.jsx    ← Vue principale de swipe + liste des matchs
-        └── Chat.jsx        ← Messagerie avec Short Polling
+devmates/
+├── config/         Configuration BDD
+├── controllers/    Logique métier (Auth, Match, Message, Profile)
+├── models/         Accès aux données (User, Message)
+├── views/          Templates HTML
+├── css/            Styles
+├── index.php       Point d'entrée (front controller)
+├── setup.php       Initialisation de la BDD
+└── database.sql    Schéma SQL
 ```
 
-## Vues de l'application
+## Auteur
 
-### Connexion et inscription (`/login`, `/register`)
-
-- Formulaires avec gestion des erreurs API.
-- À l'inscription, le rôle est choisi (`developpeur` ou `porteur_projet`).
-- Après connexion, le token JWT et les infos utilisateur sont stockés dans le `localStorage`.
-- Redirection automatique vers `/match` si déjà connecté.
-
-### Profil (`/profile`)
-
-- Affichage et édition du profil : nom, biographie, compétences, liens GitHub/LinkedIn.
-- Les compétences sont gérées sous forme de tags (ajout par la touche Entrée, suppression au clic).
-- Sauvegarde via `PUT /api/profile`.
-
-### Matching (`/match`)
-
-- Affiche les profils candidats un par un (chargés par lot de 10 depuis `/api/match/candidates`).
-- Bouton ♥ → like, bouton ✕ → dislike (`POST /api/match/action`).
-- Détection et affichage d'un match mutuel avec proposition d'ouvrir le chat.
-- Liste des matchs validés en bas de page, cliquables pour accéder à la conversation.
-
-### Chat (`/chat/:matchId`)
-
-- Historique des messages chargé à l'ouverture.
-- **Short Polling** : toutes les **4 secondes**, le client interroge `GET /api/messages/:matchId?since=<dernierHorodatage>` pour récupérer uniquement les nouveaux messages.
-- Défilement automatique vers le dernier message.
-- Envoi par le bouton ou la touche Entrée.
-
-## Authentification et sécurité
-
-Le fichier `src/api/api.js` configure une instance Axios partagée qui :
-
-1. Injecte automatiquement le token JWT dans l'en-tête `Authorization: Bearer <token>` de chaque requête.
-2. Intercepte les réponses `401` pour nettoyer le `localStorage` et rediriger vers `/login`.
-
-La composante `RoutePrivee` dans `App.jsx` protège toutes les routes nécessitant une session active.
-
-## Développement local (sans Docker)
-
-```bash
-cd frontend
-npm install
-npm run dev
-# Application disponible sur http://localhost:5173
-```
-
-Le fichier `vite.config.js` configure un proxy : toutes les requêtes vers `/api` sont redirigées vers `http://localhost:8080` (backend PHP local ou Docker).
-
-## Construction pour la production
-
-Le `Dockerfile` utilise un build **multi-stage** :
-
-1. **Étape `builder`** : image `node:20-alpine` — installe les dépendances et compile via `npm run build`. Les fichiers produits sont dans `/app/dist`.
-2. **Étape finale** : image `nginx:1.25-alpine` — copie le dossier `dist/` et sert les fichiers statiques avec la configuration `nginx.conf`.
-
-La configuration Nginx gère deux cas :
-- Les routes React (`/match`, `/profile`…) sont renvoyées vers `index.html` pour que React Router prenne en charge la navigation.
-- Les appels `/api/` sont proxifiés vers le service Docker `backend:80`.
+Lina Karouche
